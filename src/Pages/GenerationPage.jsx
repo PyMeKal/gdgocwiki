@@ -1,13 +1,27 @@
 import Skeleton from 'react-loading-skeleton'
+import { useEffect, useState } from 'react'
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { generationQuery } from '../api/queries.js'
 import WikiApiError from '../components/common/WikiApiError.jsx'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import CopyWikiUrlButton from '../components/common/CopyWikiUrlButton.jsx'
 import ButtonLink from '../components/common/ButtonLink.jsx'
 import { wikiPath } from '../utils/paths.js'
+import { getGenerationProgress } from '../utils/generationProgress.js'
 
 export default function GenerationPage() {
+  const { wikiId, jobId } = useParams()
+  const [searchParams] = useSearchParams()
+  const preview = searchParams.get('preview')
+  if (import.meta.env.DEV && ['LOADING', 'PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'].includes(preview)) {
+    return <GenerationView key={`${wikiId}/${jobId}/${preview}`} wikiId={wikiId} loading={preview === 'LOADING'}
+      job={{ status: preview, createdPages: 3, updatedPages: 1 }}
+      upload={{ fileName: '미리보기 대화.txt' }} />
+  }
+  return <ConnectedGenerationPage key={`${wikiId}/${jobId}`} />
+}
+
+function ConnectedGenerationPage() {
   const { wikiId, jobId } = useParams()
   const client = useQueryClient()
   const result = useQuery(generationQuery(wikiId, jobId, client))
@@ -16,13 +30,28 @@ export default function GenerationPage() {
     queryFn: skipToken,
     enabled: false,
   })
-  const job = result.data
-  const loading = result.isPending
+  if (result.error) return <WikiApiError error={result.error} onRetry={() => result.refetch()} />
+  return <GenerationView wikiId={wikiId} job={result.data} loading={result.isPending} upload={upload} />
+}
+
+function GenerationView({ wikiId, job, loading, upload }) {
+  const [elapsed, setElapsed] = useState(0)
   const completed = job?.status === 'COMPLETED'
   const failed = job?.status === 'FAILED'
-  const processing = job?.status === 'PROCESSING'
-  const pending = loading || ['PENDING', 'PROCESSING'].includes(job?.status)
-  if (result.error) return <WikiApiError error={result.error} onRetry={() => result.refetch()} />
+  const pending = !loading && ['PENDING', 'PROCESSING'].includes(job?.status)
+  const { percent, topicConnected, waiting } = getGenerationProgress(elapsed)
+  const topicDone = completed || (pending && topicConnected)
+
+  useEffect(() => {
+    if (!pending) return
+    const startedAt = Date.now()
+    const timer = setInterval(() => {
+      const nextElapsed = Math.min(Date.now() - startedAt, 20_000)
+      setElapsed(nextElapsed)
+      if (nextElapsed >= 20_000) clearInterval(timer)
+    }, 100)
+    return () => clearInterval(timer)
+  }, [pending])
 
   return (
     <main id="main" className="container generation-page">
@@ -35,14 +64,13 @@ export default function GenerationPage() {
 
       <section className={`panel generation-progress${failed ? ' is-failed' : ''}${completed ? ' is-completed' : ''}`} aria-labelledby="generation-stage">
         <img src="/design/brand.svg" alt="" />
-        {/* shortcut: 세부 진행률 API 연동 전까지 고정된 채움으로 표시합니다. */}
-        <div className="generation-chart" aria-hidden="true">
+        <div className="generation-chart" style={{ '--generation-progress': `${completed ? 100 : pending ? percent : 0}%` }} aria-hidden="true">
           {completed ? <img src="/design/generationCheck.svg" alt="" /> : failed ? <span>!</span> : null}
         </div>
-        <div className="generation-stage" role="status" aria-busy={loading}>
-          <h2 id="generation-stage">{loading ? <Skeleton width={210} /> : failed ? '위키 제작이 중단되었습니다' : completed ? '위키가 완성되었어요!' : processing ? '대화 속 중요한 내용을 찾고 있어요…' : '위키 제작을 준비하고 있어요…'}</h2>
-          <p>{loading ? <Skeleton count={2} /> : failed ? '생성된 문서가 없습니다.' : completed ? `문서 ${job.createdPages + job.updatedPages}개를 저장했습니다.` : <>잠시 시간이 걸릴 수 있어요.<br />완료될 때까지 이 페이지를 열어두세요.</>}</p>
-          {pending && <span className="sr-only">위키를 만들고 있습니다.</span>}
+        <div className="generation-stage" role="status" aria-busy={loading || pending}>
+          <h2 id="generation-stage">{loading ? <Skeleton width={210} /> : failed ? '위키 제작이 중단되었습니다' : completed ? '위키가 완성되었어요!' : waiting ? '마무리 작업을 기다리고 있어요…' : topicConnected ? '대화 속 내용을 위키로 정리하고 있어요…' : '대화 속 중요한 내용을 찾고 있어요…'}</h2>
+          <p>{loading ? <Skeleton count={2} /> : failed ? '생성된 문서가 없습니다.' : completed ? `문서 ${job.createdPages + job.updatedPages}개를 저장했습니다.` : <>{waiting ? '예상보다 시간이 더 걸리고 있어요.' : '약 20초가 걸리며, 단계는 예상 진행 상황입니다.'}<br />완료될 때까지 이 페이지를 열어두세요.</>}</p>
+          {pending && <span className="sr-only">위키를 만들고 있습니다. 단계 표시는 예상 진행 상황입니다.</span>}
         </div>
 
         {!failed && <><div className="generation-upload">
@@ -55,11 +83,11 @@ export default function GenerationPage() {
             <span className="generation-step-icon"><img src="/design/generationCheck.svg" alt="완료" /></span>
             <div><h3>대화 업로드 완료</h3><p>대화 분석 준비가 끝났어요.</p></div>
           </li>
-          <li className={completed ? 'is-done' : processing ? 'is-current' : ''} aria-current={processing ? 'step' : undefined}>
-            <span className="generation-step-icon">{completed ? <img src="/design/generationCheck.svg" alt="완료" /> : '02'}</span>
+          <li className={topicDone ? 'is-done' : pending ? 'is-current' : ''} aria-current={pending && !topicDone ? 'step' : undefined}>
+            <span className="generation-step-icon">{topicDone ? <img src="/design/generationCheck.svg" alt="완료" /> : '02'}</span>
             <div><h3>주제 연결하기</h3><p>아이디어와 인물, 공유된 링크를 찾고 있어요.</p></div>
           </li>
-          <li className={completed ? 'is-done' : ''}>
+          <li className={completed ? 'is-done' : pending && topicConnected ? 'is-current' : ''} aria-current={pending && topicConnected ? 'step' : undefined}>
             <span className="generation-step-icon">{completed ? <img src="/design/generationCheck.svg" alt="완료" /> : '03'}</span>
             <div><h3>위키 만들기</h3><p>대화 속 내용을 문서로 정리해요.</p></div>
           </li>

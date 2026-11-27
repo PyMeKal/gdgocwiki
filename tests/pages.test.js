@@ -173,7 +173,7 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
         assert.ok(html.includes(text))
         assert.equal(html.includes('>위키로 이동<'), state === 'COMPLETED')
         assert.match(html, /<a aria-current="page" href="\/"/)
-        assert.equal(html.includes('aria-current="step"'), state === 'PROCESSING')
+        assert.equal(html.includes('aria-current="step"'), state === 'PENDING' || state === 'PROCESSING')
         assert.doesNotMatch(html, /design-collective\.txt|1\.8 MB|대화 다시 올리기|href="\/form"/)
         if (state === 'FAILED') {
           assert.match(html, /href="\/"[^>]*>홈으로 이동<\/a>/)
