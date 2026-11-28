@@ -60,12 +60,12 @@ export default function ChatFileUpload({ value, onChange, disabled = false }) {
           name="chat"
           type="file"
           disabled={disabled}
-          accept="../.txt,text/plain"
+          accept=".txt,.csv,text/plain,text/csv"
           aria-describedby={`${inputId}-help${error ? ` ${inputId}-error` : ''}`}
           aria-invalid={Boolean(error)}
           onChange={(event) => loadFiles(event.target.files)}
         />
-        <p id={`${inputId}-help`} className="file-help muted small">지원 형식: .txt · 한 번에 한 파일 · 5MB 초과 시 최근 대화만 5MB 이하로 남깁니다.</p>
+        <p id={`${inputId}-help`} className="file-help muted small">지원 형식: .txt, .csv · 한 번에 한 파일 · 5MB 초과 시 최근 대화만 5MB 이하로 남깁니다.</p>
         <p className="upload-status small" role="status">
           {isReading ? '대화 파일을 읽고 크기를 확인하는 중입니다…' : value?.originalSize ? `5MB 이하의 업로드 파일을 준비했습니다. ${(value.originalSize / 1024 / 1024).toFixed(2)}MB → ${(value.file.size / 1024 / 1024).toFixed(2)}MB (${value.file.size.toLocaleString()}바이트). 원본 파일은 유지됩니다.` : value ? '대화 파일을 불러왔습니다.' : ''}
         </p>
