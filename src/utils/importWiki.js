@@ -1,8 +1,8 @@
 import { validateWiki } from './wikiSchema.js'
 
 const maxBytes = 5 * 1024 * 1024
-const sectionHeading = /^(?:##(?!#)[ \t]*([^\r\n]*)|[ \t]*(={2})(?!=)([^\r\n]*?[^=\r\n])\2(?!=)[ \t]*)(?:\r\n|\n|\r|$)/gm
-const blockLine = /^[ \t]*(?:\*[ \t]+([^\r\n]*)|>[ \t]?([^\r\n]*))(?:\r\n|\n|\r|$)/gm
+const sectionHeading = /^##(?!#)[ \t]*([^\r\n]*)(?:\r\n|\n|\r|$)/gm
+const blockLine = /^[ \t]*(?:[-*][ \t]+([^\r\n]*)|>[ \t]?([^\r\n]*))(?:\r\n|\n|\r|$)/gm
 
 export function parseWikiBlocks(text) {
   const blocks = []
@@ -48,7 +48,7 @@ export function parseWikiData(raw) {
     if (wiki.sections.length === 1000) throw new Error('섹션은 최대 1,000개까지 지원합니다.')
     if (section) section.blocks = parseWikiBlocks(raw.content.slice(start, match.index))
     else wiki.description = raw.content.slice(0, match.index)
-    section = { id: `section-${wiki.sections.length + 1}`, title: (match[1] ?? match[3]).trim(), blocks: [{ type: 'paragraph', text: '' }] }
+    section = { id: `section-${wiki.sections.length + 1}`, title: match[1].trim(), blocks: [{ type: 'paragraph', text: '' }] }
     wiki.sections.push(section)
     start = match.index + match[0].length
   }

@@ -45,6 +45,34 @@ test('wiki links resolve titles within the current wiki and preserve footnotes a
   assert.equal(prepareWiki(wiki).description[0].text[0], '소개 [[다른 문서]]')
 })
 
+test('inline bold and strikethrough retain nested wiki links, reading order and source data', () => {
+  const wiki = {
+    description: '**소개**',
+    infobox: { title: '정보', placement: 'after-toc', fields: [{ label: '이름', value: '**[[다른 문서]][* 출처]**' }] },
+    sections: [{ id: 'overview', title: '개요', blocks: [
+      { type: 'paragraph', text: '~~이전 **내용**~~[* 본문 주석]' },
+      { type: 'list', items: ['**목록 ~~수정~~**'] },
+      { type: 'quote', text: '~~대화~~' },
+      { type: 'table', rows: [['**표**']] },
+    ] }],
+  }
+  const original = structuredClone(wiki)
+  const result = prepareWiki(wiki, { wikiId: 'team', pages: [{ id: 'other', title: '다른 문서' }] })
+  assert.deepEqual(result.description[0].text, ['', { type: 'strong', parts: ['소개'] }, ''])
+  assert.deepEqual(result.infobox.fields[0].value[1].parts[1], { type: 'wikiLink', label: '다른 문서', to: '/wiki/team/pages/other' })
+  assert.equal(result.infobox.fields[0].value[1].parts[3].number, 1)
+  const blocks = result.sections[0].blocks
+  assert.deepEqual(blocks[0].text[1], { type: 'strikethrough', parts: ['이전 ', { type: 'strong', parts: ['내용'] }, ''] })
+  assert.deepEqual(blocks[1].items[0][1], { type: 'strong', parts: ['목록 ', { type: 'strikethrough', parts: ['수정'] }, ''] })
+  assert.equal(blocks[2].text[1].type, 'strikethrough')
+  assert.equal(blocks[3].rows[0][0][1].type, 'strong')
+  assert.deepEqual(result.footnotes.map(({ content }) => content), ['출처', '본문 주석'])
+  assert.deepEqual(wiki, original)
+  for (const text of ['**미완성', '~~미완성', '** **', '~~~~', '\\**일반**', '\\~~일반~~']) {
+    assert.deepEqual(prepareWiki({ description: text, sections: [] }).description[0].text, [text])
+  }
+})
+
 test('validates titles, unique section anchors and editable block shapes', () => {
   validateWiki(defaultWiki)
   validateWiki({ ...defaultWiki, sections: [] })
