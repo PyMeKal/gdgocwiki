@@ -2,6 +2,9 @@ import { wikiPagePath, wikiPath } from './paths.js'
 import { parseWikiBlocks } from './importWiki.js'
 export { validateWiki } from './wikiSchema.js'
 
+// 서식은 다음 같은 구분자까지만 읽어 닫히지 않은 입력을 반복해서 끝까지 탐색하지 않습니다.
+const inlineToken = /\[\*\s+([^\]]+)\]|\[\^([a-zA-Z0-9_-]+)\]|\[\[([^\r\n[\]]+)\]\]|(?<!\\)(\*\*|~~)(?=\S)((?:(?!\4)[\s\S])*?\S)(?<!\\)\4/g
+
 function basicInfoFields(section) {
   if (section.title.replace(/\s/g, '') !== '기본정보' || section.sections?.length ||
       !section.blocks.every((block) => block.type === 'paragraph')) return null
@@ -37,8 +40,15 @@ export function prepareWiki(wiki, { wikiId, pages = [] } = {}) {
   const annotate = (text) => {
     const parts = []
     let start = 0
-    // 주석과 [[문서명]] 링크를 원문 순서대로 처리합니다.
-    for (const match of text.matchAll(/\[\*\s+([^\]]+)\]|\[\^([a-zA-Z0-9_-]+)\]|\[\[([^\r\n[\]]+)\]\]/g)) {
+    // 서식 안에서도 주석과 [[문서명]] 링크의 원문 순서를 유지합니다.
+    for (const match of text.matchAll(inlineToken)) {
+      if (match[4]) {
+        parts.push(text.slice(start, match.index), {
+          type: match[4] === '**' ? 'strong' : 'strikethrough', parts: annotate(match[5]),
+        })
+        start = match.index + match[0].length
+        continue
+      }
       if (match[3] !== undefined) {
         const title = match[3].trim()
         if (!wikiId || !title) continue

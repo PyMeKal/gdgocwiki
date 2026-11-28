@@ -109,7 +109,7 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
     })
     await t.test('API equals headings render linked contents and same-wiki article links', async () => {
       const original = page.content
-      page.content = '소개 [[다른 문서]]\n* 소개 항목\n== 개요 ==\n* [[다른 문서]]와 [[없는 문서]][* 주석]\n* 둘째 항목\n===일정===\n<script>bad()</script>'
+      page.content = '소개 [[다른 문서]]\n* 소개 항목\n## 개요\n* [[다른 문서]]와 [[없는 문서]][* 주석]\n* 둘째 항목\n## 일정\n<script>bad()</script>'
       try {
         const html = await renderPage('/wiki/team-42/pages/page-17')
         assert.match(html, /<button class="toc-item" type="button" aria-controls="section-1">1\. 개요<\/button>/)
@@ -260,6 +260,21 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
       assert.match(html, /&lt;script&gt;bad\(\)&lt;\/script&gt;/)
       assert.match(html, /<\/blockquote><p class="wiki-text">일반 본문<\/p>/)
       assert.doesNotMatch(html, /<script>|&gt; 첫 줄|원문 보기/)
+    })
+
+    await t.test('markdown emphasis renders safely in infoboxes, lists and conversation excerpts', async () => {
+      const { default: WikiDocument } = await server.ssrLoadModule('/src/components/wiki/WikiDocument.jsx')
+      const { wiki } = parseWikiData({ title: '서식', content: '**소개**\n## 기본정보\n| 항목 | 내용 |\n|---|---|\n| 이름 | **홍길동** |\n## 개요\n**굵게 ~~취소~~**\n- **[[다른 문서]][* 출처]**\n- ~~<img src=x onerror=alert(1)>~~\n> ~~대화 **굵게**~~\n==섹션 아님==\n**미완성' })
+      const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(WikiDocument, { wiki, wikiId: 'team', pages: [{ id: 'other', title: '다른 문서' }] })))
+      assert.match(html, /<strong>소개<\/strong>/)
+      assert.match(html, /<td class="wiki-text"><strong>홍길동<\/strong><\/td>/)
+      assert.match(html, /<strong>굵게 <del>취소<\/del><\/strong>/)
+      assert.match(html, /<ul class="content-list"><li class="wiki-text"><strong><a href="\/wiki\/team\/pages\/other"/)
+      assert.match(html, /id="footnote-ref-1"/)
+      assert.match(html, /<del>&lt;img src=x onerror=alert\(1\)&gt;<\/del>/)
+      assert.match(html, /<del>대화 <strong>굵게<\/strong><\/del>/)
+      assert.match(html, /==섹션 아님==\n\*\*미완성/)
+      assert.doesNotMatch(html, /<img src=x|aria-controls="section-3"/)
     })
 
     await t.test('partial and hostile JSON displays supplied text without scripts or invented document data', async () => {
