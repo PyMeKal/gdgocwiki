@@ -66,7 +66,7 @@ export default function FormPage() {
           <ol>
             <li>카카오톡에서 정리하고 싶은 단톡방을 열어주세요.</li>
             <li>채팅방 설정에서 대화 내용 내보내기를 선택해주세요.</li>
-            <li>저장한 텍스트(.txt) 파일을 위에서 선택해주세요.</li>
+            <li>저장한 대화 파일(.txt 또는 .csv)을 위에서 선택해주세요.</li>
           </ol>
           <p className="muted small">대화에 포함된 개인정보를 확인하고, 참여자들의 동의를 받아 사용해주세요.</p>
         </aside>

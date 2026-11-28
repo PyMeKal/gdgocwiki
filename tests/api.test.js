@@ -299,3 +299,29 @@ test('upload action sends the trimmed file even when given an oversized original
   assert.equal(result.headers.get('Location'), '/wiki/created/generations/job')
   assert.equal(uploaded, true)
 })
+
+test('upload action sends CSV as a CSV file and trims only oversized inputs', async () => {
+  const header = 'Date,User,Message\r\n'
+  const recent = '2026-11-29,테스트,"최근 대화😀\r\n다음 줄"\r\n'
+  for (const oversized of [false, true]) {
+    const old = oversized ? `2026-11-28,테스트,"${'가'.repeat(1_800_000)}"\r\n` : ''
+    const form = new FormData()
+    form.set('title', 'CSV 테스트')
+    form.set('chat', new File([header, old, recent], 'chat.csv', { type: 'text/csv' }))
+    let uploaded = false
+    mockAxios(async (url, options) => {
+      if (url.endsWith('/chats')) {
+        const file = options.data.get('file')
+        assert.equal(file.name, 'chat.csv')
+        assert.equal(file.type, 'text/csv')
+        assert.equal(await file.text(), header + recent)
+        assert.ok(file.size <= 5 * 1024 * 1024)
+        uploaded = true
+      }
+      return Response.json(url.endsWith('/generations') ? { jobId: 'job' } : url.endsWith('/chats') ? { id: 'chat' } : { id: 'created' })
+    })
+    const result = await uploadAction({ request: new Request('http://localhost/', { method: 'POST', body: form }) }, client)
+    assert.equal(result.headers.get('Location'), '/wiki/created/generations/job')
+    assert.equal(uploaded, true)
+  }
+})
