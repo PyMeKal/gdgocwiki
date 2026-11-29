@@ -1,4 +1,5 @@
 import Skeleton from 'react-loading-skeleton'
+import { ClockLoader } from 'react-spinners'
 import { useEffect, useState } from 'react'
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { generationQuery } from '../api/queries.js'
@@ -39,7 +40,7 @@ function GenerationView({ wikiId, job, loading, upload }) {
   const completed = job?.status === 'COMPLETED'
   const failed = job?.status === 'FAILED'
   const pending = !loading && ['PENDING', 'PROCESSING'].includes(job?.status)
-  const { percent, topicConnected, waiting } = getGenerationProgress(elapsed)
+  const { topicConnected, waiting } = getGenerationProgress(elapsed)
   const topicDone = completed || (pending && topicConnected)
 
   useEffect(() => {
@@ -64,8 +65,8 @@ function GenerationView({ wikiId, job, loading, upload }) {
 
       <section className={`panel generation-progress${failed ? ' is-failed' : ''}${completed ? ' is-completed' : ''}`} aria-labelledby="generation-stage">
         <img src="/design/brand.svg" alt="" />
-        <div className="generation-chart" style={{ '--generation-progress': `${completed ? 100 : pending ? percent : 0}%` }} aria-hidden="true">
-          {completed ? <img src="/design/generationCheck.svg" alt="" /> : failed ? <span>!</span> : null}
+        <div className="generation-chart" aria-hidden="true">
+          {completed ? <img src="/design/generationCheck.svg" alt="" /> : failed ? <span>!</span> : <ClockLoader className="generation-clock" color="var(--color-accent)" size={80} />}
         </div>
         <div className="generation-stage" role="status" aria-busy={loading || pending}>
           <h2 id="generation-stage">{loading ? <Skeleton width={210} /> : failed ? '위키 제작이 중단되었습니다' : completed ? '위키가 완성되었어요!' : waiting ? '마무리 작업을 기다리고 있어요…' : topicConnected ? '대화 속 내용을 위키로 정리하고 있어요…' : '대화 속 중요한 내용을 찾고 있어요…'}</h2>
