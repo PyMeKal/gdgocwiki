@@ -1,4 +1,4 @@
-import { deletePage, generatePages, createWiki, getPage, unlockWiki, updatePage, uploadChat } from './wikis.js'
+import { createPage, deletePage, generatePages, createWiki, getPage, unlockWiki, updatePage, uploadChat } from './wikis.js'
 import { readChatFile } from '../utils/readChatFile.js'
 import { redirect } from 'react-router'
 import { wikiPagePath, wikiPath } from '../utils/paths.js'
@@ -32,6 +32,31 @@ export async function uploadAction({ request }, client) {
     return redirect(`${wikiPath(wiki.id)}/generations/${encodeURIComponent(job.jobId)}`)
   } catch (error) {
     return { wiki, chat, error: error.message }
+  }
+}
+
+export async function pageCreateAction({ request, params }, client) {
+  try {
+    const form = await request.formData()
+    if (form.has('password')) {
+      await unlockWiki(params.wikiId, form.get('password'))
+      await refreshWiki(client, params.wikiId)
+      return null
+    }
+    const rawTitle = form.get('title')
+    const title = typeof rawTitle === 'string' ? rawTitle.trim() : ''
+    const category = form.get('category')
+    const content = form.get('content')
+    if (!title || title.length > 100) throw new Error('문서 제목을 1~100자로 입력해주세요.')
+    if (typeof category !== 'string' || !category.trim()) throw new Error('문서 분류를 입력해주세요.')
+    if (typeof content !== 'string' || !content.trim()) throw new Error('문서 내용을 입력해주세요.')
+    const data = { title, category: category.trim(), content }
+    parseWikiData(data)
+    await createPage(params.wikiId, data)
+    await refreshWiki(client, params.wikiId)
+    return redirect(wikiPath(params.wikiId))
+  } catch (error) {
+    return { error: error.message }
   }
 }
 

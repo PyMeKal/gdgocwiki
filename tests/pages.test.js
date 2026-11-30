@@ -48,7 +48,8 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
       const load = (options) => client.fetchQuery(options).catch(() => {})
       if (parts[0] === 'wiki' && parts[1] === wiki.id) {
         if (parts[2] === 'pages') {
-          if (parts[4] === 'edit') await Promise.all([load(wikiQuery(wiki.id)), load(editPageQuery(wiki.id, page.id, url.searchParams.get('section')))])
+          if (parts[3] === 'new') await load(wikiQuery(wiki.id))
+          else if (parts[4] === 'edit') await Promise.all([load(wikiQuery(wiki.id)), load(editPageQuery(wiki.id, page.id, url.searchParams.get('section')))])
           else await Promise.all([load(wikiQuery(wiki.id)), load(pageQuery(wiki.id, page.id)), ...(page.content.includes('[[') ? [load(pageTitlesQuery(wiki.id))] : [])])
         } else if (parts[2] === 'generations') {
           await load(generationQuery(wiki.id, parts[3], client))
@@ -65,6 +66,7 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
       ['/', '함께 나눈 대화,'], ['/form', '페이지를 찾을 수 없습니다'],
       ['/wikis', '대화로 연결된 지식'],
       ['/wiki/team-42', '문서 2개'],
+      ['/wiki/team-42/pages/new', '새 문서 만들기'],
       ['/wiki/team-42/import', '페이지를 찾을 수 없습니다'],
       ['/wiki/team-42/pages/page-17', '테스트 문서'],
       ['/wiki/team-42/pages/page-17/edit', '문서 편집'],
@@ -82,7 +84,13 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
       assert.match(html, /href="\/wikis"/)
       for (const label of ['위키 생성', '찾아보기', '내 위키', '설정']) assert.ok(html.includes(label))
       assert.doesNotMatch(html, /Good chats|My wikis|PUBLIC WIKI|PRIVATE WIKI|Search this wiki|Last edited:|Generate my wiki/)
-      if (path.startsWith('/wiki/team-42/pages/')) assert.match(html, /class="brand" aria-label="내 위키 목록" href="\/wikis"/)
+      if (path.startsWith('/wiki/team-42/pages/') && !path.endsWith('/new')) assert.match(html, /class="brand" aria-label="내 위키 목록" href="\/wikis"/)
+      if (path === '/wiki/team-42') assert.match(html, /<a class="create-document-button" href="\/wiki\/team-42\/pages\/new"/)
+      if (path === '/wiki/team-42/pages/new') {
+        for (const name of ['title', 'category', 'content']) assert.match(html, new RegExp(`<[^>]+(?=[^>]*name="${name}")(?=[^>]*required)[^>]*>`))
+        assert.match(html, /문서 목록으로 돌아가기/)
+        assert.doesNotMatch(html, /article-site-header|이 문서 삭제/)
+      }
       if (path.startsWith('/wiki/team-42/pages/page-17/edit')) {
         assert.match(html, /class="site-header article-site-header"/)
         assert.match(html, /테스트 위키에서 검색하기/)

@@ -44,7 +44,7 @@ export default function WikiHomePage() {
               <h2 id="pages-title" aria-live="polite">문서 {pagesLoading ? <Skeleton width={25} inline /> : visiblePages.length}개</h2>
               <label className="document-sort"><span className="sr-only">문서 정렬</span><select disabled={pagesLoading} value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">최근 수정순</option><option value="oldest">오래된 수정순</option><option value="title">제목 가나다순</option></select><span aria-hidden="true">↓</span></label>
             </div>
-            <button className="create-document-button" type="button" aria-disabled="true">+  새 문서 만들기</button>
+            <Link className="create-document-button" to={wikiPagePath(wikiId, 'new')}>+  새 문서 만들기</Link>
             <div className="article-categories" role="group" aria-label="문서 카테고리 필터">
               <button type="button" disabled={pagesLoading} aria-pressed={category === ''} onClick={() => setCategory('')}>전체 문서</button>
               {pagesLoading ? [0, 1, 2].map((row) => <span className="category-placeholder" aria-hidden="true" key={row}><Skeleton width={64} /></span>) : categories.map((name) => <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}

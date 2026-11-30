@@ -8,7 +8,7 @@ import { build, createServer } from 'vite'
 import axios from 'axios'
 import { mockAxios } from './helpers/mockAxios.js'
 import * as api from '../src/api/wikis.js'
-import { pageEditAction, uploadAction } from '../src/api/routeHandlers.js'
+import { pageCreateAction, pageEditAction, uploadAction } from '../src/api/routeHandlers.js'
 
 import { createQueryClient, editPageQuery, generationQuery, pagesQuery } from '../src/api/queries.js'
 
@@ -392,4 +392,39 @@ test('upload action sends CSV as a CSV file and trims only oversized inputs', as
     assert.equal(result.headers.get('Location'), '/wiki/created/generations/job')
     assert.equal(uploaded, true)
   }
+})
+
+test('manual creation requires all fields, posts original content and refreshes caches only on success', async () => {
+  const params = { wikiId: wiki.id }
+  const key = ['wiki', wiki.id, 'pages']
+  client.setQueryData(key, [page])
+  const writes = []
+  let fail = true
+  mockAxios(async (url, options) => {
+    assert.equal(url, `${api.API_BASE_URL}/wikis/team%2F42/pages`)
+    assert.equal(options.method, 'POST')
+    writes.push(JSON.parse(options.data))
+    return fail ? Response.json({ message: '저장 실패' }, { status: 500 }) : Response.json(page, { status: 201 })
+  })
+  const submit = (values) => pageCreateAction({ params, request: new Request('http://localhost/new', {
+    method: 'POST', body: new URLSearchParams(values),
+  }) }, client)
+  const values = { title: '  새 문서  ', category: '  결정 사항  ', content: '소개\n## 목표\n본문\n' }
+  for (const field of ['title', 'category', 'content']) {
+    assert.ok((await submit({ ...values, [field]: '   ' })).error)
+    const missing = { ...values }
+    delete missing[field]
+    assert.ok((await submit(missing)).error)
+  }
+  assert.ok((await submit({ ...values, title: '가'.repeat(101) })).error)
+  assert.ok((await submit({ ...values, content: '가'.repeat(2 * 1024 * 1024) })).error)
+  assert.equal(writes.length, 0)
+  assert.deepEqual(await submit(values), { error: '저장 실패' })
+  assert.deepEqual(client.getQueryData(key), [page])
+  assert.equal(client.getQueryState(key).isInvalidated, false)
+  fail = false
+  const response = await submit(values)
+  assert.equal(response.headers.get('Location'), '/wiki/team%2F42')
+  assert.deepEqual(writes[1], { title: '새 문서', category: '결정 사항', content: values.content })
+  assert.equal(client.getQueryState(key).isInvalidated, true)
 })

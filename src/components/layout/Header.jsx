@@ -4,7 +4,7 @@ import WikiHeader from './WikiHeader.jsx'
 export default function Header() {
   const article = useMatch('/wiki/:wikiId/pages/:pagesId/*')
   const home = useMatch('/wiki/:wikiId')
-  const wiki = article || home
+  const wiki = (article?.params.pagesId !== 'new' && article) || home
   if (wiki) return <WikiHeader key={wiki.params.wikiId} wikiId={wiki.params.wikiId} />
   return (
     <header className="site-header">

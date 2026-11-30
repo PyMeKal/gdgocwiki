@@ -2,8 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { editPageQuery, wikiQuery } from '../api/queries.js'
 import WikiApiError from '../components/common/WikiApiError.jsx'
 import Skeleton from 'react-loading-skeleton'
-import { useEffect, useRef, useState } from 'react'
-import { Form, Link, useActionData, useBlocker, useFetcher, useNavigation, useParams, useSearchParams } from 'react-router'
+import { useRef, useState } from 'react'
+import { Form, Link, useActionData, useFetcher, useNavigation, useParams, useSearchParams } from 'react-router'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges.js'
 import ButtonLink from '../components/common/ButtonLink.jsx'
 import CopyWikiUrlButton from '../components/common/CopyWikiUrlButton.jsx'
 import WikiPageTabs from '../components/wiki/WikiPageTabs.jsx'
@@ -25,26 +26,7 @@ function PageEditor({ page, editContent, sectionId, returnPath }) {
   const navigation = useNavigation()
   const saving = navigation.state !== 'idle' || deleting
   const dirty = content !== original.content || title !== original.title
-  // 저장 폼과 확인한 삭제는 허용하고, 편집 범위를 벗어나는 이동만 확인합니다.
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !deleting && (
-    currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search
-  ))
-
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return
-    if (window.confirm('저장하지 않은 변경 사항이 있습니다. 저장하지 않고 이동할까요?')) blocker.proceed()
-    else blocker.reset()
-  }, [blocker])
-
-  useEffect(() => {
-    if (!dirty) return
-    const warnBeforeLeaving = (event) => {
-      event.preventDefault()
-      event.returnValue = ''
-    }
-    window.addEventListener('beforeunload', warnBeforeLeaving)
-    return () => window.removeEventListener('beforeunload', warnBeforeLeaving)
-  }, [dirty])
+  useUnsavedChanges(dirty, deleting)
 
   return (
     <>
