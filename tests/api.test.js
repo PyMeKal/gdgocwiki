@@ -98,7 +98,8 @@ test('wiki responses are validated before updating recent history', async (t) =>
   } }
   for (const invalid of [[], {}, { ...wiki, id: ' ' }, { ...wiki, name: null },
     { ...wiki, name: 'x'.repeat(101) }, { ...wiki, hasPassword: 'false' },
-    { ...wiki, updatedAt: 'not-a-date' }]) {
+    { ...wiki, updatedAt: 'not-a-date' }, { ...wiki, pageCount: -1 },
+    { ...wiki, pageCount: 1.5 }, { ...wiki, pageCount: '2' }]) {
     for (const invoke of [() => api.getWiki(wiki.id), () => api.createWiki({ name: '위키' }),
       () => api.updateWiki(wiki.id, { name: '변경' })]) {
       respond(invalid)
@@ -108,7 +109,7 @@ test('wiki responses are validated before updating recent history', async (t) =>
   assert.deepEqual(writes, [])
   respond(wiki, 204)
   await assert.rejects(api.getWiki(wiki.id), /위키 응답 형식/)
-  const valid = { ...wiki, extra: 'preserved', updatedAt: null }
+  const valid = { ...wiki, pageCount: 0, extra: 'preserved', updatedAt: null }
   respond(valid)
   assert.deepEqual(await api.getWiki(wiki.id), valid)
   assert.deepEqual(JSON.parse(writes[0][1]), [wiki.id, 'existing'])

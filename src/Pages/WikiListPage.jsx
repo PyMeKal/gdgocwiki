@@ -29,7 +29,7 @@ export default function WikiListPage() {
                 return <li key={id} data-wiki-id={id}>
                   <Card className="recent-wiki-card" to={wiki ? wikiPath(wiki.id) : undefined}>
                     <span className="recent-wiki-icon"><img src="/design/bookInactive.svg" alt="" /></span>
-                    <span><strong title={wiki?.name}>{wiki ? wiki.name : <Skeleton width="70%" />}</strong><small>{wiki ? wiki.hasPassword ? '비공개 위키' : '공개 위키' : <Skeleton width={80} />}</small></span>
+                    <span><strong title={wiki?.name}>{wiki ? wiki.name : <Skeleton width="70%" />}</strong><small>{wiki ? <>{wiki.hasPassword ? '비공개 위키' : '공개 위키'}{wiki.pageCount !== undefined ? ` · 문서 ${wiki.pageCount}개` : null}</> : <Skeleton width={120} />}</small></span>
                     <img src="/design/recentArrow.svg" alt="" />
                   </Card>
                 </li>

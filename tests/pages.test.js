@@ -21,7 +21,7 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
   const server = await createServer({ cacheDir, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
   const originalAdapter = axios.defaults.adapter
   const originalWindow = globalThis.window
-  const wiki = { id: 'team-42', name: '테스트 위키', hasPassword: false }
+  const wiki = { id: 'team-42', name: '테스트 위키', hasPassword: false, pageCount: 2 }
   const page = { id: 'page-17', title: '테스트 문서', category: 'EVENT', content: '## 개요\n본문[* 주석]\n## 일정\n일정 본문', version: 3, updatedAt: '2026-11-20T00:00:00Z' }
   const values = new Map()
   globalThis.window = { localStorage: { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) } }
@@ -82,6 +82,7 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
       assert.match(html, /href="\/wikis"/)
       for (const label of ['위키 생성', '찾아보기', '내 위키', '설정']) assert.ok(html.includes(label))
       assert.doesNotMatch(html, /Good chats|My wikis|PUBLIC WIKI|PRIVATE WIKI|Search this wiki|Last edited:|Generate my wiki/)
+      if (path.startsWith('/wiki/team-42/pages/')) assert.match(html, /class="brand" aria-label="내 위키 목록" href="\/wikis"/)
       if (path.startsWith('/wiki/team-42/pages/page-17/edit')) {
         assert.match(html, /class="site-header article-site-header"/)
         assert.match(html, /테스트 위키에서 검색하기/)
@@ -115,6 +116,10 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
     })
     await t.test('remembered wiki list and empty state', async () => {
       assert.match(await renderPage('/wikis'), /테스트 위키/)
+      assert.match(await renderPage('/wikis'), /공개 위키 · 문서 2개/)
+      wiki.hasPassword = true
+      wiki.pageCount = 0
+      try { assert.match(await renderPage('/wikis'), /비공개 위키 · 문서 0개/) } finally { wiki.hasPassword = false; wiki.pageCount = 2 }
       values.clear()
       assert.match(await renderPage('/wikis'), /아직 이 브라우저에 기록된/)
     })

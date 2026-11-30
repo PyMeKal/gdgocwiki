@@ -10,7 +10,7 @@ export default function WikiHeader({ wikiId }) {
   return (
     <header className="site-header article-site-header">
       <div className="nav-inner">
-        <Link className="brand" to="/" aria-label="Talkipedia 홈">
+        <Link className="brand" to="/wikis" aria-label="내 위키 목록">
           <span className="brand-symbol"><img src="/design/article-symbol.png" alt="" /></span>
           <span className="article-brand-wordmark" role="img" aria-label="Talkipedia" />
         </Link>

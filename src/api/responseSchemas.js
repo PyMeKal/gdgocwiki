@@ -13,6 +13,7 @@ export const wikiSchema = z.looseObject({
   id,
   name: title,
   hasPassword: z.optional(z.boolean()),
+  pageCount: z.optional(count),
   createdAt: date,
   updatedAt: date,
 })
