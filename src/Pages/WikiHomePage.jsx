@@ -32,7 +32,6 @@ export default function WikiHomePage() {
     <>
       <title>{wikiLoading ? '위키 홈 · 대화위키' : `${wiki.name} · 위키 홈 · 대화위키`}</title>
       <main id="main" className="container form-page wiki-home-page document-list-page" aria-busy={loading}>
-        <Link className="overview-label" to="/wikis">내 위키로 돌아가기</Link>
         <section className="wiki-overview" aria-labelledby="wiki-name">
           <div className="section-heading"><span className="wiki-visibility">{wikiLoading ? <Skeleton width={80} /> : wiki.hasPassword ? '비공개 위키' : '공개 위키'}</span><CopyWikiUrlButton key={wikiId} wikiId={wikiId} iconOnly /></div>
           <h1 id="wiki-name" title={wiki?.name}>{wikiLoading ? <Skeleton width="60%" /> : wiki.name}</h1>
