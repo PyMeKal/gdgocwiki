@@ -64,7 +64,7 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
     const cases = [
       ['/', '함께 나눈 대화,'], ['/form', '페이지를 찾을 수 없습니다'],
       ['/wikis', '대화로 연결된 지식'],
-      ['/wiki/team-42', '대화를 정리한 문서'],
+      ['/wiki/team-42', '문서 2개'],
       ['/wiki/team-42/import', '페이지를 찾을 수 없습니다'],
       ['/wiki/team-42/pages/page-17', '테스트 문서'],
       ['/wiki/team-42/pages/page-17/edit', '문서 편집'],

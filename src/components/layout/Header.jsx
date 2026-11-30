@@ -3,7 +3,9 @@ import WikiHeader from './WikiHeader.jsx'
 
 export default function Header() {
   const article = useMatch('/wiki/:wikiId/pages/:pagesId/*')
-  if (article) return <WikiHeader key={article.params.wikiId} wikiId={article.params.wikiId} />
+  const home = useMatch('/wiki/:wikiId')
+  const wiki = article || home
+  if (wiki) return <WikiHeader key={wiki.params.wikiId} wikiId={wiki.params.wikiId} />
   return (
     <header className="site-header">
       <div className="nav-inner">

@@ -40,7 +40,7 @@ test('query data renders independently; navigation has no loaders and refetch ke
     const initial = render()
     assert.match(initial, /react-loading-skeleton/)
     assert.match(initial, /이 위키에서 검색/)
-    assert.match(initial, /대화를 정리한 문서/)
+    assert.match(initial, /id="pages-title" aria-live="polite">문서 /)
     assert.match(initial, /최근 수정순/)
     assert.equal((initial.match(/class="category-placeholder"/g) || []).length, 3)
     assert.match(initial, /class="wiki-home-results" aria-labelledby="pages-title" aria-busy="true"/)
