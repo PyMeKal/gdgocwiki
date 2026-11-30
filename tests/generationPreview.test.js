@@ -27,7 +27,10 @@ test('development generation previews render every state without API queries or 
         // Query 훅이 실행되면 Provider가 없어 오류 화면으로 바뀝니다.
         const html = renderToStaticMarkup(createElement(RouterProvider, { router }))
         assert.match(html, expected)
-        assert.match(html, new RegExp(`--generation-progress:${state === 'COMPLETED' ? 100 : 0}%`))
+        if (['LOADING', 'PENDING', 'PROCESSING'].includes(state)) {
+          assert.match(html, /class="generation-clock"/)
+          assert.match(html, /var\(--color-accent\)/)
+        } else assert.doesNotMatch(html, /class="generation-clock"/)
         assert.equal(html.includes('aria-current="step"'), state === 'PENDING' || state === 'PROCESSING')
         if (state !== 'FAILED') assert.match(html, /미리보기 대화.txt/)
         if (state === 'COMPLETED') assert.match(html, /href="\/wiki\/demo"/)
