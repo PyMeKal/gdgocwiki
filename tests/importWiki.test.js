@@ -1,41 +1,31 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
-import { getPageSection, parseWikiBlocks, parseWikiData } from '../src/utils/importWiki.js'
+import { getPageSection, parseWikiData } from '../src/utils/importWiki.js'
 import { prepareWiki, validateWiki } from '../src/utils/wiki.js'
 import { isSafeUrl } from '../src/utils/wikiSchema.js'
 
 const page = (content, extra = {}) => ({ title: '문서', category: 'EVENT', content, ...extra })
 
-test('quote lines group into conversation excerpts without consuming prose or lists', () => {
-  const content = '## 개요\r\n일반 문장 > 비교\r\n> 첫 대화\r\n >둘째 대화\r\n>\r\n> 마지막 대화\r\n일반 본문\n* 목록\n> 다른 대화\n\n> 분리된 대화\n\\> 일반 텍스트'
+test('Markdown source is preserved while quotes, lists and inline extensions share one parser', () => {
+  const content = '## 개요\r\n일반 문장 > 비교\r\n\r\n> 첫 대화\r\n> 둘째 대화\r\n\r\n* 목록\r\n\\> 일반 텍스트'
   const raw = page(content)
   const original = structuredClone(raw)
   const { wiki } = parseWikiData(raw)
-  assert.deepEqual(wiki.sections[0].blocks, [
-    { type: 'paragraph', text: '일반 문장 > 비교\r\n' },
-    { type: 'quote', text: '첫 대화\n둘째 대화\n\n마지막 대화' },
-    { type: 'paragraph', text: '일반 본문\n' },
-    { type: 'list', items: ['목록'] },
-    { type: 'quote', text: '다른 대화' },
-    { type: 'paragraph', text: '\n' },
-    { type: 'quote', text: '분리된 대화' },
-    { type: 'paragraph', text: '\\> 일반 텍스트' },
-  ])
+  assert.equal(wiki.sections[0].blocks.length, 1)
+  assert.equal(wiki.sections[0].blocks[0].type, 'markdown')
+  assert.equal(wiki.sections[0].blocks[0].text, content.slice(content.indexOf('일반')))
   assert.deepEqual(raw, original)
   assert.equal(getPageSection(content, 'section-1').content, content)
-  assert.deepEqual(parseWikiBlocks(JSON.parse('"\\u003e 대화"')), [{ type: 'quote', text: '대화' }])
-  assert.deepEqual(parseWikiBlocks('> 하나\r> 둘'), [{ type: 'quote', text: '하나\n둘' }])
 })
 
 test('conversation excerpts preserve wiki links and footnotes in both introduction and sections', () => {
-  const { wiki } = parseWikiData(page('> 소개[* 소개 주석]\n## 개요\n> [[다른 문서]][* 대화 주석]\n본문[* 본문 주석]'))
+  const { wiki } = parseWikiData(page('> 소개[* 소개 주석]\n## 개요\n> [[다른 문서]][* 대화 주석]\n\n본문[* 본문 주석]'))
   const prepared = prepareWiki(wiki, { wikiId: 'team', pages: [{ id: 'other', title: '다른 문서' }] })
-  assert.equal(prepared.description[0].type, 'quote')
-  assert.equal(prepared.description[0].text[1].number, 1)
-  assert.deepEqual(prepared.sections[0].blocks[0].text[1], { type: 'wikiLink', label: '다른 문서', to: '/wiki/team/pages/other' })
+  assert.equal(prepared.description[0].nodes[0].tag, 'blockquote')
   assert.deepEqual(prepared.footnotes.map(({ content }) => content), ['소개 주석', '대화 주석', '본문 주석'])
-  assert.throws(() => validateWiki({ ...wiki, sections: [{ id: 'invalid', title: '', blocks: [{ type: 'quote', text: 123 }] }] }))
+  assert.match(JSON.stringify(prepared.sections[0].blocks[0].nodes), /\/wiki\/team\/pages\/other/)
+  assert.throws(() => validateWiki({ ...wiki, sections: [{ id: 'invalid', title: '', blocks: [{ type: 'markdown', text: 123 }] }] }))
 })
 
 test('basic information becomes an infobox and overview keeps its original editing anchor', () => {
@@ -53,7 +43,7 @@ test('basic information becomes an infobox and overview keeps its original editi
     ['section-2', '1', '개요'], ['section-3', '2', '활동'],
   ])
   assert.equal(getPageSection(content, prepared.sections[0].id).content, '## 개요\n소개[* 본문 출처]\n')
-  assert.deepEqual(wiki, original)
+  assert.deepEqual(structuredClone(wiki), original)
 })
 
 test('empty basic information is hidden while malformed tables and additional prose are preserved', () => {
@@ -84,7 +74,7 @@ test('API JSON becomes a WikiDocument with numbered sections and category', asyn
   assert.equal(wiki.category, raw.category)
   assert.deepEqual(wiki.sections.map(({ title }) => title), ['개요', '일정', '참고'])
   assert.match(wiki.sections[0].blocks[0].text, /이 문단도 다음 제목 전까지/)
-  assert.deepEqual(wiki.sections[1].blocks[1], { type: 'list', items: ['오전: 모임', '오후: 여행'] })
+  assert.match(wiki.sections[1].blocks[0].text, /오전: 모임/)
   assert.deepEqual(prepareWiki(wiki).sections.map(({ number }) => number), ['1', '2', '3'])
   validateWiki(wiki)
 })
@@ -96,11 +86,7 @@ test('only level-two heading lines split sections and every body character is pr
   const { wiki } = parseWikiData(raw)
   assert.equal(wiki.description, '머리말\r\n')
   assert.deepEqual(wiki.sections.map(({ title }) => title), ['개요', '다음', '마지막'])
-  assert.deepEqual(wiki.sections[0].blocks, [
-    { type: 'paragraph', text: '  첫 문단\r\n\r\n' },
-    { type: 'list', items: ['목록'] },
-    { type: 'paragraph', text: '### 하위 제목은 본문\r\n문장 속 ## 기호\r\n' },
-  ])
+  assert.equal(wiki.sections[0].blocks[0].text, body)
   assert.equal(wiki.sections[1].blocks[0].text, '')
   assert.equal(wiki.sections[2].blocks[0].text, '')
   assert.deepEqual(raw, copy)
@@ -148,38 +134,23 @@ test('equals headings remain plain text and never create editing boundaries', ()
   assert.throws(() => getPageSection(legacy, 'section-1'), /섹션을 찾을 수 없습니다/)
 })
 
-test('asterisk list lines become grouped list blocks without changing prose, notes or editing source', () => {
-  const content = '## 개요\r\n소개[* 주석] 문장 속 * 기호\r\n* 첫 항목 [[다른 문서]]\r\n* 둘째 항목[* 목록 주석]\n뒤 문단\r* 셋째 항목\r\\* 일반 텍스트\r*공백 없는 별표\r**강조**'
+test('Markdown preserves raw list source, escapes and note order', () => {
+  const content = '## 개요\r\n소개[* 주석]\r\n* 첫 항목 [[다른 문서]]\r\n* 둘째 항목[* 목록 주석]\n\n뒤 문단\r\\* 일반 텍스트'
   const raw = page(content)
   const { wiki } = parseWikiData(raw)
-  assert.deepEqual(wiki.sections[0].blocks, [
-    { type: 'paragraph', text: '소개[* 주석] 문장 속 * 기호\r\n' },
-    { type: 'list', items: ['첫 항목 [[다른 문서]]', '둘째 항목[* 목록 주석]'] },
-    { type: 'paragraph', text: '뒤 문단\r' },
-    { type: 'list', items: ['셋째 항목'] },
-    { type: 'paragraph', text: '\\* 일반 텍스트\r*공백 없는 별표\r**강조**' },
-  ])
+  assert.equal(wiki.sections[0].blocks[0].text, content.slice(content.indexOf('소개')))
   assert.equal(getPageSection(content, 'section-1').content, content)
   assert.equal(raw.content, content)
-  const listOnly = parseWikiData(page('## 목록\n* 하나\n* 둘')).wiki
-  assert.deepEqual(listOnly.sections[0].blocks, [{ type: 'list', items: ['하나', '둘'] }])
   assert.deepEqual(prepareWiki(wiki).footnotes.map(({ content }) => content), ['주석', '목록 주석'])
-  const introduction = prepareWiki(parseWikiData(page('* 소개 하나\n* 소개 둘')).wiki)
-  assert.deepEqual(introduction.description, [{ type: 'list', items: [['소개 하나'], ['소개 둘']] }])
 })
 
-test('hyphens and asterisks create lists while prose, blank lines and escapes keep their boundaries', () => {
-  const content = '소개 - 일반 문장\r\n- 첫 **항목**\r\n* 둘째 ~~항목~~\n\n- 다음 목록\r> 대화\r- 마지막\r\\- 일반 텍스트\r-공백없음\r---\r-3'
-  assert.deepEqual(parseWikiBlocks(content), [
-    { type: 'paragraph', text: '소개 - 일반 문장\r\n' },
-    { type: 'list', items: ['첫 **항목**', '둘째 ~~항목~~'] },
-    { type: 'paragraph', text: '\n' },
-    { type: 'list', items: ['다음 목록'] },
-    { type: 'quote', text: '대화' },
-    { type: 'list', items: ['마지막'] },
-    { type: 'paragraph', text: '\\- 일반 텍스트\r-공백없음\r---\r-3' },
-  ])
-  assert.equal(getPageSection(`## 목록\n${content}`, 'section-1').content, `## 목록\n${content}`)
+test('fenced, indented and nested headings do not become editable document sections', () => {
+  const content = '소개\r\n```md\r\n## 코드 안\r\n[[가짜]][* 코드 주석]\r\n```\r\n##실제\r\n    ## 들여쓴 코드\r\n\r\n> ## 인용 제목\r\n\r\n- 항목\r\n  ## 목록 제목\r\n\r\n~~~\r\n## 다른 코드\r\n~~~\r\n## 마지막\r\n끝'
+  const { wiki } = parseWikiData(page(content))
+  assert.deepEqual(wiki.sections.map(({ id, title }) => [id, title]), [['section-1', '실제'], ['section-2', '마지막']])
+  assert.equal(getPageSection(content, 'section-1').content, content.slice(content.indexOf('##실제'), content.indexOf('## 마지막')))
+  assert.equal(getPageSection(content, 'section-2').content, '## 마지막\r\n끝')
+  assert.deepEqual(prepareWiki(wiki).footnotes, [])
 })
 
 test('invalid API fields and oversized content fail before replacing a document', () => {

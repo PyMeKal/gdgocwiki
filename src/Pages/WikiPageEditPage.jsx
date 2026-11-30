@@ -61,7 +61,7 @@ function PageEditor({ page, editContent, sectionId, returnPath }) {
         </div>
         <div className="panel field">
           <label htmlFor="edit-page-content">{sectionId === null ? '전체 문서 본문' : '선택한 섹션의 제목과 본문'}</label>
-          <p id="edit-page-help" className="muted small">각 섹션은 <code>## 제목</code>으로 시작합니다. <code>**굵게**</code>, <code>~~취소선~~</code>, <code>- 목록</code>을 사용할 수 있고, <code>[[문서명]]</code>으로 같은 위키의 문서를 연결할 수 있습니다. {sectionId === null ? '모든 섹션과 문서 소개를 수정할 수 있습니다.' : '선택한 섹션만 수정하며, 다른 섹션은 그대로 유지됩니다.'}</p>
+          <p id="edit-page-help" className="muted small">각 섹션은 <code>## 제목</code>으로 시작합니다. 본문에는 Markdown 서식을 사용할 수 있고, <code>[[문서명]]</code>으로 같은 위키의 문서를 연결하고 <code>[* 주석 내용]</code>으로 주석을 추가할 수 있습니다. {sectionId === null ? '모든 섹션과 문서 소개를 수정할 수 있습니다.' : '선택한 섹션만 수정하며, 다른 섹션은 그대로 유지됩니다.'}</p>
           <textarea id="edit-page-content" name="content" rows={20} aria-describedby="edit-page-help" value={content} disabled={saving} onChange={(event) => setContent(event.target.value)} />
         </div>
         <p className="editor-status muted small">{dirty ? '저장하지 않은 변경 사항이 있습니다.' : '저장되지 않은 변경 사항이 없습니다.'}</p>

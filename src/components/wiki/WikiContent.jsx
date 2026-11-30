@@ -1,24 +1,15 @@
-import Footnote from './Footnote.jsx'
 import WikiImage from './WikiImage.jsx'
 import WikiConversationExcerpt from './WikiConversationExcerpt.jsx'
 import { isSafeUrl } from '../../utils/wikiSchema.js'
-import { Link } from 'react-router'
+import MarkdownContent from './MarkdownContent.jsx'
 
 export function WikiText({ parts }) {
-  // HTML처럼 보이는 입력도 문자열로 렌더링하고, 준비된 주석 토큰만 컴포넌트로 바꿉니다.
-  return parts.map((part, index) => {
-    if (typeof part === 'string') return part
-    if (part.type === 'strong' || part.type === 'strikethrough') {
-      const Tag = part.type === 'strong' ? 'strong' : 'del'
-      return <Tag key={index}><WikiText parts={part.parts} /></Tag>
-    }
-    if (part.type === 'wikiLink') return <Link key={index} to={part.to}>{part.label}</Link>
-    return <Footnote key={index} {...part} />
-  })
+  return <MarkdownContent nodes={parts} />
 }
 
 export default function WikiContent({ blocks }) {
   return blocks.map((block, index) => {
+    if (block.type === 'markdown') return <MarkdownContent key={index} nodes={block.nodes} />
     if (block.type === 'paragraph') return <p className="wiki-text" key={index}><WikiText parts={block.text} /></p>
     if (block.type === 'quote') return <WikiConversationExcerpt key={index}><WikiText parts={block.text} /></WikiConversationExcerpt>
     if (block.type === 'list') {

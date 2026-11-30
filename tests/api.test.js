@@ -305,6 +305,25 @@ test('section editing accepts only hash headings and preserves neighboring sourc
   assert.deepEqual(writes, [{ content: '소개\r\n## 새 제목\n- **수정**\n- ~~이전~~\n## 일정\r\n유지\r\n', version: 3 }])
 })
 
+test('section editing accepts an extracted infobox and ignores headings inside fenced code', async () => {
+  const info = '## 기본정보\r\n|항목|내용|\r\n|---|---|\r\n|이름|이전|\r\n'
+  const overview = '## 개요\r\n본문\r\n'
+  const original = { ...page, content: info + overview }
+  const writes = []
+  mockAxios(async (url, options) => {
+    if (options.method === 'PATCH') writes.push(JSON.parse(options.data))
+    return Response.json(original)
+  })
+  const params = { wikiId: wiki.id, pagesId: page.id }
+  const updatedInfo = info.replace('이전', '**새 이름**')
+  assert.equal((await pageEditAction({ params, request: editRequest(updatedInfo) }, client)).status, 302)
+  assert.equal(writes[0].content, updatedInfo + overview)
+  const content = '## 개요\n```md\n## 코드 제목\n```\n수정'
+  const request = new Request('http://localhost/edit?section=section-2', { method: 'POST', body: new URLSearchParams({ content, version: 3 }) })
+  assert.equal((await pageEditAction({ params, request }, client)).status, 302)
+  assert.equal(writes[1].content, info + content)
+})
+
 test('upload action authenticates before upload and generation; invalid files send nothing', async () => {
   const form = new FormData()
   form.set('title', '테스트')

@@ -271,7 +271,7 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
 
     await t.test('conversation excerpts render as safe reusable blockquotes with links and notes', async () => {
       const { default: WikiDocument } = await server.ssrLoadModule('/src/components/wiki/WikiDocument.jsx')
-      const { wiki } = parseWikiData({ title: '대화', content: '> 소개 대화\n## 개요\n> 첫 줄 [[다른 문서]][* 출처]\n> <script>bad()</script>\n일반 본문' })
+      const { wiki } = parseWikiData({ title: '대화', content: '> 소개 대화\n## 개요\n> 첫 줄 [[다른 문서]][* 출처]\n> <script>bad()</script>\n\n일반 본문' })
       const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(WikiDocument, { wiki, wikiId: 'team', pages: [{ id: 'other', title: '다른 문서' }] })))
       assert.equal((html.match(/<blockquote class="wiki-conversation-excerpt"/g) || []).length, 2)
       assert.match(html, /aria-label="원문 대화 발췌"/)
@@ -295,6 +295,22 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
       assert.match(html, /<del>대화 <strong>굵게<\/strong><\/del>/)
       assert.match(html, /==섹션 아님==\n\*\*미완성/)
       assert.doesNotMatch(html, /<img src=x|aria-controls="section-3"/)
+    })
+
+    await t.test('Markdown renders rich body content safely while keeping document sections and infobox components', async () => {
+      const { default: WikiDocument } = await server.ssrLoadModule('/src/components/wiki/WikiDocument.jsx')
+      const { wiki } = parseWikiData({ title: 'Markdown', content: '소개 *기울임*\n## 기본정보\n|항목|내용|\n|---|---|\n|이름|**홍길동**|\n## 본문\n### 소제목\n3. 순서\n   - [[대상]][* 주석]\n\n|항목|값|\n|---|---|\n|a|b|\n\n```html\n## 코드 제목\n<script>bad()</script>\n[[코드]][* 가짜]\n```\n\n[안전](https://example.com) [위험](javascript:alert(1))\n\n![이미지](https://example.com/image.png) ![위험](data:image/png;base64,bad)\n\n<img src=x onerror=alert(1)>' })
+      const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(WikiDocument, { wiki, wikiId: 'team', pages: [{ id: 'target', title: '대상' }] })))
+      assert.match(html, /<em>기울임<\/em>/)
+      assert.match(html, /<h3>소제목<\/h3>/)
+      assert.match(html, /<ol class="content-list" start="3">/)
+      assert.match(html, /class="wiki-infobox infobox-after-toc"/)
+      assert.match(html, /class="table-scroll" role="region" aria-label="본문 표"/)
+      assert.match(html, /<pre><code>## 코드 제목\n&lt;script&gt;bad\(\)&lt;\/script&gt;/)
+      assert.match(html, /href="\/wiki\/team\/pages\/target"/)
+      assert.match(html, /href="https:\/\/example.com" target="_blank" rel="noopener noreferrer"/)
+      assert.match(html, /src="https:\/\/example.com\/image.png"[^>]*loading="lazy" referrerPolicy="no-referrer"/)
+      assert.doesNotMatch(html, /href="javascript:|src="data:|<script>|<img src=x|id="footnote-ref-2"|aria-controls="section-3"/)
     })
 
     await t.test('partial and hostile JSON displays supplied text without scripts or invented document data', async () => {
