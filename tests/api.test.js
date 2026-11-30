@@ -222,6 +222,52 @@ function editRequest(content, version = 3) {
   return new Request('http://localhost/edit?section=section-1', { method: 'POST', body: new URLSearchParams({ content, version }) })
 }
 
+test('editing saves a trimmed document title with content and rejects invalid titles before requesting', async () => {
+  const writes = []
+  const params = { wikiId: wiki.id, pagesId: page.id }
+  mockAxios(async (url, options) => {
+    if (options.method === 'PATCH') writes.push(JSON.parse(options.data))
+    return Response.json(page)
+  })
+  const submit = (title, section = '') => pageEditAction({ params, request: new Request(`http://localhost/edit${section}`, {
+    method: 'POST', body: new URLSearchParams({ title, content: '## 변경\n본문', version: 3 }),
+  }) }, client)
+  assert.equal((await submit('  새 문서 제목  ')).status, 302)
+  assert.deepEqual(writes[0], { title: '새 문서 제목', content: '## 변경\n본문', version: 3 })
+  assert.equal((await submit('섹션 편집 중 제목 변경', '?section=section-1')).status, 302)
+  assert.deepEqual(writes[1], { title: '섹션 편집 중 제목 변경', content: '소개\r\n## 변경\n본문\n## 일정\r\n유지\r\n', version: 3 })
+  for (const title of ['', '   ', '가'.repeat(101)]) assert.match((await submit(title)).error, /1~100자/)
+  assert.equal(writes.length, 2)
+})
+
+test('confirmed deletion clears document caches and redirects; failure preserves cached data', async () => {
+  const params = { wikiId: wiki.id, pagesId: page.id }
+  const detailKey = ['wiki', wiki.id, 'pages', page.id]
+  const listKey = ['wiki', wiki.id, 'pages']
+  const titlesKey = ['wiki', wiki.id, 'page-titles']
+  client.setQueryData(detailKey, page)
+  client.setQueryData([...detailKey, 'edit', null], { page, editContent: page.content })
+  client.setQueryData(listKey, [page])
+  client.setQueryData(titlesKey, [page])
+  const submit = () => pageEditAction({ params, request: new Request('http://localhost/edit', {
+    method: 'POST', body: new URLSearchParams({ intent: 'delete' }),
+  }) }, client)
+  respond({ message: '삭제 권한이 없습니다.' }, 403)
+  assert.equal((await submit()).error, '삭제 권한이 없습니다.')
+  assert.deepEqual(client.getQueryData(detailKey), page)
+  assert.equal(client.getQueryState(listKey).isInvalidated, false)
+  respond(undefined, 204)
+  const response = await submit()
+  assert.equal(response.headers.get('Location'), '/wiki/team%2F42')
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].method, 'DELETE')
+  assert.equal(calls[0].url, `${api.API_BASE_URL}/wikis/team%2F42/pages/page%2F1`)
+  assert.equal(client.getQueryData(detailKey), undefined)
+  assert.equal(client.getQueryData([...detailKey, 'edit', null]), undefined)
+  assert.equal(client.getQueryState(listKey).isInvalidated, true)
+  assert.equal(client.getQueryState(titlesKey).isInvalidated, true)
+})
+
 test('section editing preserves other sections and uses the loaded version', async () => {
   const params = { wikiId: wiki.id, pagesId: page.id }
   const writes = []

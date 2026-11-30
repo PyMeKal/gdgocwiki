@@ -48,7 +48,7 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
       const load = (options) => client.fetchQuery(options).catch(() => {})
       if (parts[0] === 'wiki' && parts[1] === wiki.id) {
         if (parts[2] === 'pages') {
-          if (parts[4] === 'edit') await load(editPageQuery(wiki.id, page.id, url.searchParams.get('section')))
+          if (parts[4] === 'edit') await Promise.all([load(wikiQuery(wiki.id)), load(editPageQuery(wiki.id, page.id, url.searchParams.get('section')))])
           else await Promise.all([load(wikiQuery(wiki.id)), load(pageQuery(wiki.id, page.id)), ...(page.content.includes('[[') ? [load(pageTitlesQuery(wiki.id))] : [])])
         } else if (parts[2] === 'generations') {
           await load(generationQuery(wiki.id, parts[3], client))
@@ -67,7 +67,7 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
       ['/wiki/team-42', '대화를 정리한 문서'],
       ['/wiki/team-42/import', '페이지를 찾을 수 없습니다'],
       ['/wiki/team-42/pages/page-17', '테스트 문서'],
-      ['/wiki/team-42/pages/page-17/edit', '전체 문서 편집'],
+      ['/wiki/team-42/pages/page-17/edit', '문서 편집'],
       ['/wiki/team-42/pages/page-17/edit?section=section-2', '섹션 편집'],
       ['/wiki/team-42/preview', '페이지를 찾을 수 없습니다'],
       ['/wiki/team-42/preview/edit', '페이지를 찾을 수 없습니다'],
@@ -82,6 +82,18 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
       assert.match(html, /href="\/wikis"/)
       for (const label of ['위키 생성', '찾아보기', '내 위키', '설정']) assert.ok(html.includes(label))
       assert.doesNotMatch(html, /Good chats|My wikis|PUBLIC WIKI|PRIVATE WIKI|Search this wiki|Last edited:|Generate my wiki/)
+      if (path.startsWith('/wiki/team-42/pages/page-17/edit')) {
+        assert.match(html, /class="site-header article-site-header"/)
+        assert.match(html, /테스트 위키에서 검색하기/)
+        assert.match(html, /<nav class="wiki-page-tabs"[^>]*><a[^>]*href="\/wiki\/team-42\/pages\/page-17"[^>]*>문서<\/a>/)
+        assert.match(html, /aria-current="page">편집/)
+        assert.ok(html.indexOf('변경 사항 저장') < html.indexOf('id="edit-page-title"'))
+        assert.ok(html.indexOf('>취소</a>') < html.indexOf('변경 사항 저장'))
+        assert.match(html, /name="title"[^>]*value="테스트 문서"/)
+        assert.match(html, /이 문서 삭제/)
+        assert.match(html, /<dialog[^>]*aria-labelledby="delete-dialog-title"/)
+        assert.match(html, /문서를 삭제할까요\?/)
+      }
       for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes(`id="${target}"`))
       if (path.endsWith('?section=section-2')) {
         assert.match(html, /## 일정/)
@@ -91,6 +103,14 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
         assert.match(html, /href="#section-1"/)
         assert.match(html, /pages\/page-17\/edit/)
         assert.doesNotMatch(html, /\/preview/)
+      }
+      if (path.startsWith('/wiki/team-42/pages/page-17')) {
+        const tabs = html.match(/<nav class="wiki-page-tabs"[\s\S]*?<\/nav>/)?.[0]
+        assert.ok(tabs)
+        assert.match(tabs, />문서<.*>토론<.*>편집<.*aria-label="위키 URL 복사"/)
+        assert.doesNotMatch(tabs, /변경 이력/)
+        assert.match(tabs, /class="button share-icon-button"/)
+        assert.match(tabs, /<img src="\/design\/share.svg" alt=""\/><\/button>/)
       }
     })
     await t.test('remembered wiki list and empty state', async () => {

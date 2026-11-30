@@ -8,6 +8,9 @@
   --color-primary: #a79be6;
   --color-primary-hover: #998bdc;
   --color-accent: #6754ac;
+  --color-header-search: #7c68b8;
+  --color-header-menu-background: #ffffff0f;
+  --color-header-menu-border: #ffffff59;
   --color-border: #e8e4ef;
   --color-muted: #777182;
   --color-text-secondary: #706c7b;
@@ -25,6 +28,11 @@
   --color-conversation-text: #292632;
   /* 상태 및 공통 문서 요소 */
   --color-error: #a32929;
+  --color-danger: #b23f4a;
+  --color-danger-background: #fff7f7;
+  --color-danger-border: #f0dadd;
+  --color-danger-button-border: #e9c9ce;
+  --color-dialog-backdrop: #29263266;
   --color-focus: #a57921;
   --color-control-text: #33483c;
   --color-control-hover: #f4f7f4;

@@ -1,4 +1,4 @@
-import { generatePages, createWiki, getPage, unlockWiki, updatePage, uploadChat } from './wikis.js'
+import { deletePage, generatePages, createWiki, getPage, unlockWiki, updatePage, uploadChat } from './wikis.js'
 import { readChatFile } from '../utils/readChatFile.js'
 import { redirect } from 'react-router'
 import { wikiPagePath, wikiPath } from '../utils/paths.js'
@@ -42,6 +42,16 @@ export async function pageEditAction({ request, params }, client) {
       await refreshWiki(client, params.wikiId)
       return null
     }
+    if (form.get('intent') === 'delete') {
+      await deletePage(params.wikiId, params.pagesId)
+      await client.cancelQueries({ queryKey: ['wiki', params.wikiId] })
+      client.removeQueries({ queryKey: ['wiki', params.wikiId, 'pages', params.pagesId] })
+      await refreshWiki(client, params.wikiId)
+      return redirect(wikiPath(params.wikiId))
+    }
+    const rawTitle = form.get('title')
+    const title = typeof rawTitle === 'string' ? rawTitle.trim() : undefined
+    if (form.has('title') && (!title || title.length > 100)) throw new Error('문서 제목을 1~100자로 입력해주세요.')
     let content = form.get('content')
     const version = Number(form.get('version'))
     if (typeof content !== 'string' || !Number.isInteger(version) || version <= 0) throw new Error('문서 본문과 버전을 확인해주세요.')
@@ -55,8 +65,8 @@ export async function pageEditAction({ request, params }, client) {
       if (section.end < page.content.length && !/[\r\n]$/.test(content)) content += '\n'
       content = page.content.slice(0, section.start) + content + page.content.slice(section.end)
     }
-    parseWikiData({ ...page, content })
-    await updatePage(params.wikiId, params.pagesId, { content, version })
+    parseWikiData({ ...page, ...(title === undefined ? {} : { title }), content })
+    await updatePage(params.wikiId, params.pagesId, { ...(title === undefined ? {} : { title }), content, version })
     await refreshWiki(client, params.wikiId)
     return redirect(`${wikiPagePath(params.wikiId, params.pagesId)}${sectionId ? `#${encodeURIComponent(sectionId)}` : ''}`)
   } catch (error) {
