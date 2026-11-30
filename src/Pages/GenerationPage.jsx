@@ -42,15 +42,17 @@ function GenerationView({ wikiId, job, loading, upload }) {
   const pending = !loading && ['PENDING', 'PROCESSING'].includes(job?.status)
   const { topicConnected, waiting } = getGenerationProgress(elapsed)
   const topicDone = completed || (pending && topicConnected)
+  const finalizing = pending && elapsed >= 60_000
+  const checking = pending && elapsed >= 90_000
 
   useEffect(() => {
     if (!pending) return
     const startedAt = Date.now()
     const timer = setInterval(() => {
-      const nextElapsed = Math.min(Date.now() - startedAt, 20_000)
+      const nextElapsed = Math.min(Date.now() - startedAt, 120_000)
       setElapsed(nextElapsed)
-      if (nextElapsed >= 20_000) clearInterval(timer)
-    }, 100)
+      if (nextElapsed >= 120_000) clearInterval(timer)
+    }, 30_000)
     return () => clearInterval(timer)
   }, [pending])
 
@@ -69,8 +71,8 @@ function GenerationView({ wikiId, job, loading, upload }) {
           {completed ? <img src="/design/generationCheck.svg" alt="" /> : failed ? <span>!</span> : <ClockLoader className="generation-clock" color="var(--color-accent)" size={80} />}
         </div>
         <div className="generation-stage" role="status" aria-busy={loading || pending}>
-          <h2 id="generation-stage">{loading ? <Skeleton width={210} /> : failed ? '위키 제작이 중단되었습니다' : completed ? '위키가 완성되었어요!' : waiting ? '마무리 작업을 기다리고 있어요…' : topicConnected ? '대화 속 내용을 위키로 정리하고 있어요…' : '대화 속 중요한 내용을 찾고 있어요…'}</h2>
-          <p>{loading ? <Skeleton count={2} /> : failed ? '생성된 문서가 없습니다.' : completed ? `문서 ${job.createdPages + job.updatedPages}개를 저장했습니다.` : <>{waiting ? '예상보다 시간이 더 걸리고 있어요.' : '약 20초가 걸리며, 단계는 예상 진행 상황입니다.'}<br />완료될 때까지 이 페이지를 열어두세요.</>}</p>
+          <h2 id="generation-stage">{loading ? <Skeleton width={210} /> : failed ? '위키 제작이 중단되었습니다' : completed ? '위키가 완성되었어요!' : waiting ? '마무리 작업을 기다리고 있어요…' : checking ? '정리된 문서를 확인하고 있어요…' : finalizing ? '문서 작성을 마무리하고 있어요…' : topicConnected ? '대화 속 내용을 위키로 정리하고 있어요…' : '대화 속 중요한 내용을 찾고 있어요…'}</h2>
+          <p>{loading ? <Skeleton count={2} /> : failed ? '생성된 문서가 없습니다.' : completed ? `문서 ${job.createdPages + job.updatedPages}개를 저장했습니다.` : <>{waiting ? '예상보다 시간이 더 걸리고 있어요.' : '약 30초~2분이 걸리며, 단계는 예상 진행 상황입니다.'}<br />완료될 때까지 이 페이지를 열어두세요.</>}</p>
           {pending && <span className="sr-only">위키를 만들고 있습니다. 단계 표시는 예상 진행 상황입니다.</span>}
         </div>
 
@@ -90,7 +92,7 @@ function GenerationView({ wikiId, job, loading, upload }) {
           </li>
           <li className={completed ? 'is-done' : pending && topicConnected ? 'is-current' : ''} aria-current={pending && topicConnected ? 'step' : undefined}>
             <span className="generation-step-icon">{completed ? <img src="/design/generationCheck.svg" alt="완료" /> : '03'}</span>
-            <div><h3>위키 만들기</h3><p>대화 속 내용을 문서로 정리해요.</p></div>
+            <div><h3>위키 만들기</h3><p>{waiting && pending ? '예상보다 시간이 더 걸리고 있어요.' : checking ? '정리된 문서를 확인하고 있어요.' : finalizing ? '문서 작성을 마무리하고 있어요.' : '대화 속 내용을 문서로 정리해요.'}</p></div>
           </li>
         </ol></>}
         {(completed || failed) && <div className="actions">

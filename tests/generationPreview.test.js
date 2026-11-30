@@ -30,6 +30,7 @@ test('development generation previews render every state without API queries or 
         assert.match(html, /class="brand-symbol generation-book"><img src="\/design\/talkipedia-symbol.png"/)
         if (['LOADING', 'PENDING', 'PROCESSING'].includes(state)) {
           assert.match(html, /class="generation-clock"/)
+          if (state !== 'LOADING') assert.match(html, /약 30초~2분/)
           assert.match(html, /var\(--color-accent\)/)
         } else assert.doesNotMatch(html, /class="generation-clock"/)
         assert.equal(html.includes('aria-current="step"'), state === 'PENDING' || state === 'PROCESSING')

@@ -34,7 +34,7 @@ export default function WikiPage() {
             <p><Link to={wikiPath(wikiId)}>위키 홈</Link></p>
             <p><Link to="/form">새 대화 올리기</Link></p>
           </div>
-          <Link className="back-home" to="/">← 홈으로 돌아가기</Link>
+          <Link className="back-home" to="/wikis">← 홈으로 돌아가기</Link>
         </aside>
       </main>
     </>

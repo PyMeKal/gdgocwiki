@@ -257,7 +257,7 @@ input[type="password"] { width: 100%; }
 .password-toggle { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
 .password-toggle:disabled { cursor: not-allowed; }
 .notice { background: var(--color-surface-muted); border-color: var(--color-border-accent); color: var(--color-muted); }
-.import-page { max-width: 780px; overflow-wrap: anywhere; }
+.import-page { max-width: 520px; overflow-wrap: anywhere; }
 .import-intro .eyebrow { font-size: 10px; margin-bottom: 13px; }
 .import-intro h1 { font-size: 38px; font-weight: 600; letter-spacing: -1.52px; line-height: 1.1; }
 .import-intro .intro { font-size: 14px; line-height: 1.45; margin: 13px 0 28px; max-width: 420px; }
@@ -365,12 +365,7 @@ input[type="password"] { width: 100%; }
 .article-page .wiki-section .wiki-section .wiki-section-heading { font-size: 17px; }
 .article-page .wiki-section p, .article-page .content-list { font-size: 13px; line-height: 1.55; }
 @media (min-width: 900px) {
-  .import-page { display: grid; grid-template-columns: 1fr 1.2fr; gap: 0 48px; max-width: 1056px; align-items: start; padding-top: 40px; }
-  .import-intro { grid-column: 1; grid-row: 1; padding-top: 32px; }
-  .import-intro h1 { font-size: 48px; }
-  .import-page > .panel { grid-column: 2; grid-row: 1 / span 5; }
-  .import-page > :not(.panel) { grid-column: 1; }
-  .import-page .help-box { margin-top: 24px; }
+  .import-page { padding-top: 40px; }
   .wiki-home-page { max-width: 900px; }
   .wiki-overview { padding: 32px; }
   .wiki-page-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }

@@ -116,6 +116,8 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
         assert.doesNotMatch(html, /## 개요/)
       }
       if (path === '/wiki/team-42/pages/page-17') {
+        assert.match(html, /href="\/wikis"[^>]*>홈<\/a>/)
+        assert.match(html, /class="back-home" href="\/wikis"/)
         assert.match(html, /href="#section-1"/)
         assert.match(html, /pages\/page-17\/edit/)
         assert.doesNotMatch(html, /\/preview/)
