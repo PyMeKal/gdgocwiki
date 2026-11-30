@@ -65,6 +65,7 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
     const cases = [
       ['/', '함께 나눈 대화,'], ['/form', '페이지를 찾을 수 없습니다'],
       ['/wikis', '내 위키 목록'],
+      ['/settings', '만드는 중입니다'],
       ['/wiki/team-42', '문서 2개'],
       ['/wiki/team-42/pages/new', '새 문서 만들기'],
       ['/wiki/team-42/import', '페이지를 찾을 수 없습니다'],
@@ -82,7 +83,13 @@ test('routes render API data, navigation, errors and safe documents', async (t) 
       assert.equal((html.match(/class="bottom-navigation"/g) || []).length, 1)
       assert.equal((html.match(/<title>/g) || []).length, 1)
       assert.match(html, /href="\/wikis"/)
-      for (const label of ['위키 생성', '찾아보기', '내 위키', '설정']) assert.ok(html.includes(label))
+      const bottomNavigation = html.match(/<nav class="bottom-navigation"[\s\S]*?<\/nav>/)?.[0]
+      assert.equal((bottomNavigation.match(/<a /g) ?? []).length, 3)
+      assert.doesNotMatch(bottomNavigation, /찾아보기|aria-disabled/)
+      assert.match(bottomNavigation, /href="\/settings"/)
+      if (path === '/settings') assert.match(bottomNavigation, /aria-current="page" href="\/settings"/)
+
+      for (const label of ['위키 생성', '위키 목록', '설정']) assert.ok(html.includes(label))
       assert.doesNotMatch(html, /Good chats|My wikis|PUBLIC WIKI|PRIVATE WIKI|Search this wiki|Last edited:|Generate my wiki/)
       if (path.startsWith('/wiki/team-42/pages/') && !path.endsWith('/new')) assert.match(html, /class="brand" aria-label="내 위키 목록" href="\/wikis"/)
       if (path === '/wiki/team-42') assert.match(html, /<a class="create-document-button" href="\/wiki\/team-42\/pages\/new"/)

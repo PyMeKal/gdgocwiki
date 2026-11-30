@@ -241,10 +241,10 @@ button, select { font: inherit; cursor: pointer; }
 .brand-wordmark img { position: absolute; width: 108.23%; height: 114.42%; left: -4.55%; top: -10.7%; }
 .menu-symbol { display: flex; padding: 10px; border: 1px solid var(--border); border-radius: 12px; }
 .bottom-navigation { position: fixed; inset: auto 0 0; z-index: 10; background: var(--color-white); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
-.bottom-navigation-inner { display: flex; justify-content: space-between; max-width: 780px; margin: auto; padding: 15px 24px 20px; }
-.bottom-navigation a, .bottom-navigation button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 48px; color: var(--muted); font: inherit; font-size: 10px; line-height: 1.2; background: none; border: 0; padding: 0; }
+.bottom-navigation-inner { display: flex; align-items: center; min-height: 75px; max-width: 780px; margin: auto; padding: 12px 24px 14px; }
+.bottom-navigation a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--muted); font: inherit; font-size: 11px; line-height: 17px; background: none; border: 0; padding: 0; }
 .bottom-navigation a[aria-current] { color: var(--color-accent); font-weight: 600; }
-.bottom-navigation button { cursor: default; }
+.bottom-navigation a img { display: block; width: 22px; height: 22px; }
 .button { border-radius: 9px; color: var(--color-text); }
 .primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-text); }
 .primary:hover { background: var(--color-primary-hover); }
@@ -550,3 +550,7 @@ body:has(.wiki-create-page) .site-header .nav-inner { min-height: 71px; }
 .wiki-list .recent-wiki-card small { height: auto; color: var(--color-accent); font-size: 12px; }
 .wiki-delete-status { margin-top: 12px; }
 .wiki-list-description { margin-top: 24px; }
+
+.generation-book { display: block; flex-shrink: 0; }
+.settings-page h1 { font-size: 27px; }
+.settings-page > p { margin-top: 20px; }

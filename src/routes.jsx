@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import App from './App.jsx'
+import SettingsPage from './Pages/SettingsPage.jsx'
 import GenerationPage from './Pages/GenerationPage.jsx'
 import FormPage from './Pages/FormPage.jsx'
 import WikiHomePage from './Pages/WikiHomePage.jsx'
@@ -14,6 +15,7 @@ export const createRoutes = (client) => [{
   element: <App />,
   children: [
     { path: '/', element: <FormPage />, action: (args) => uploadAction(args, client) },
+    { path: '/settings', element: <SettingsPage /> },
     { path: '/wikis', element: <WikiListPage />, action: (args) => wikiDeleteAction(args, client), errorElement: <WikiApiError /> },
     { path: '/wiki/:wikiId', element: <WikiHomePage />, action: (args) => unlockAction(args, client), errorElement: <WikiApiError /> },
     { path: '/wiki/:wikiId/pages/new', element: <WikiPageCreatePage />, action: (args) => pageCreateAction(args, client), errorElement: <WikiApiError /> },

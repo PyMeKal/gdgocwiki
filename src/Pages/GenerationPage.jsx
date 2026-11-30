@@ -64,7 +64,7 @@ function GenerationView({ wikiId, job, loading, upload }) {
       </div>
 
       <section className={`panel generation-progress${failed ? ' is-failed' : ''}${completed ? ' is-completed' : ''}`} aria-labelledby="generation-stage">
-        <img src="/design/brand.svg" alt="" />
+        <span className="brand-symbol generation-book"><img src="/design/talkipedia-symbol.png" alt="" /></span>
         <div className="generation-chart" aria-hidden="true">
           {completed ? <img src="/design/generationCheck.svg" alt="" /> : failed ? <span>!</span> : <ClockLoader className="generation-clock" color="var(--color-accent)" size={80} />}
         </div>

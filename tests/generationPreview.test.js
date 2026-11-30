@@ -27,6 +27,7 @@ test('development generation previews render every state without API queries or 
         // Query 훅이 실행되면 Provider가 없어 오류 화면으로 바뀝니다.
         const html = renderToStaticMarkup(createElement(RouterProvider, { router }))
         assert.match(html, expected)
+        assert.match(html, /class="brand-symbol generation-book"><img src="\/design\/talkipedia-symbol.png"/)
         if (['LOADING', 'PENDING', 'PROCESSING'].includes(state)) {
           assert.match(html, /class="generation-clock"/)
           assert.match(html, /var\(--color-accent\)/)
