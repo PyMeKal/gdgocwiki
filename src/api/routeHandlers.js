@@ -1,4 +1,5 @@
-import { createPage, deletePage, generatePages, createWiki, getPage, unlockWiki, updatePage, uploadChat } from './wikis.js'
+import { forgetWikis, getRecentWikiIds } from '../utils/recentWikis.js'
+import { deleteWiki, createPage, deletePage, generatePages, createWiki, getPage, unlockWiki, updatePage, uploadChat } from './wikis.js'
 import { readChatFile } from '../utils/readChatFile.js'
 import { redirect } from 'react-router'
 import { wikiPagePath, wikiPath } from '../utils/paths.js'
@@ -109,4 +110,23 @@ export async function unlockAction({ request, params }, client) {
   } catch (error) {
     return { error: error.message }
   }
+}
+
+export async function wikiDeleteAction({ request }, client) {
+  const form = await request.formData()
+  const ids = [...new Set(form.getAll('wikiIds'))]
+  const recentIds = getRecentWikiIds()
+  if (!ids.length || ids.some((id) => typeof id !== 'string' || !id.trim() || !recentIds.includes(id))) {
+    return { error: '삭제할 위키를 선택해주세요.', deletedIds: [] }
+  }
+  const results = await Promise.allSettled(ids.map(async (id) => {
+    try { await deleteWiki(id) } catch (error) { if (error.status !== 404) throw error }
+    await client.cancelQueries({ queryKey: ['wiki', id] })
+    return id
+  }))
+  const deletedIds = results.filter((result) => result.status === 'fulfilled').map((result) => result.value)
+  forgetWikis(deletedIds)
+  for (const id of deletedIds) client.removeQueries({ queryKey: ['wiki', id] })
+  const failed = results.filter((result) => result.status === 'rejected')
+  return { deletedIds, error: failed.length ? `${failed.length}개 위키를 삭제하지 못했습니다. ${failed[0].reason.message}` : null }
 }

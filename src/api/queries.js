@@ -1,8 +1,8 @@
 import { QueryClient, useQueries } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { getGeneration, getPage, getPages, getWiki } from './wikis.js'
 import { getPageSection, parseWikiData } from '../utils/importWiki.js'
-import { getRecentWikiIds } from '../utils/recentWikis.js'
+import { getRecentWikiIds, recentWikisSnapshot, subscribeRecentWikis } from '../utils/recentWikis.js'
 
 export function createQueryClient() {
   return new QueryClient({ defaultOptions: { queries: {
@@ -72,7 +72,10 @@ export const generationQuery = (wikiId, jobId, client) => ({
 export function useRecentWikis(wikiId, optional = false) {
   // shortcut: 전체 목록 API가 없어 이 브라우저에서 기록한 위키만 조회합니다.
   // 조회 성공 시 최근 기록의 순서가 바뀌어도 현재 화면의 카드 자리는 유지합니다.
-  const [recentIds] = useState(getRecentWikiIds)
+  const [initialIds] = useState(getRecentWikiIds)
+  const snapshot = useSyncExternalStore(subscribeRecentWikis, recentWikisSnapshot, recentWikisSnapshot)
+  const storedIds = getRecentWikiIds(snapshot)
+  const recentIds = [...new Set([...initialIds.filter((id) => storedIds.includes(id)), ...storedIds])]
   const ids = [...new Set([wikiId, ...recentIds].filter(Boolean))]
   const results = useQueries({ queries: ids.map(wikiQuery) })
   const unavailable = (result) => result.error?.status === 401 || result.error?.status === 404

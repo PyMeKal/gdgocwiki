@@ -8,7 +8,7 @@ import { build, createServer } from 'vite'
 import axios from 'axios'
 import { mockAxios } from './helpers/mockAxios.js'
 import * as api from '../src/api/wikis.js'
-import { pageCreateAction, pageEditAction, uploadAction } from '../src/api/routeHandlers.js'
+import { wikiDeleteAction, pageCreateAction, pageEditAction, uploadAction } from '../src/api/routeHandlers.js'
 
 import { createQueryClient, editPageQuery, generationQuery, pagesQuery } from '../src/api/queries.js'
 
@@ -34,6 +34,7 @@ test('all API functions use the configured base, encoded IDs and credentialed re
     [() => api.createWiki({ name: wiki.name }), 'POST', '/wikis', wiki, { name: wiki.name }],
     [() => api.getWiki(wiki.id), 'GET', w, wiki],
     [() => api.updateWiki(wiki.id, { name: '수정' }), 'PATCH', w, wiki, { name: '수정' }],
+    [() => api.deleteWiki(wiki.id), 'DELETE', w, undefined],
     [() => api.unlockWiki(wiki.id, 'test'), 'POST', `${w}/unlock`, undefined, { password: 'test' }],
     [() => api.getChats(wiki.id), 'GET', `${w}/chats`, { chats: [] }],
     [() => api.generatePages(wiki.id, { chatIds: ['chat'], mode: 'MERGE' }), 'POST', `${w}/generations`, { jobId: 'job' }, { chatIds: ['chat'], mode: 'MERGE' }],
@@ -427,4 +428,45 @@ test('manual creation requires all fields, posts original content and refreshes 
   assert.equal(response.headers.get('Location'), '/wiki/team%2F42')
   assert.deepEqual(writes[1], { title: '새 문서', category: '결정 사항', content: values.content })
   assert.equal(client.getQueryState(key).isInvalidated, true)
+})
+
+test('wiki deletion deduplicates selections, removes only successful records and caches, and supports retry', async () => {
+  const originalWindow = globalThis.window
+  const values = new Map([['conversation-wiki:recent-wikis:v1', JSON.stringify(['team/42', 'failed', 'missing'])]])
+  globalThis.window = { localStorage: { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) } }
+  const writes = []
+  let fail = true
+  mockAxios(async (url, options) => {
+    assert.equal(options.method, 'DELETE')
+    writes.push(url)
+    if (url.endsWith('/missing')) return Response.json({ message: '이미 삭제됨' }, { status: 404 })
+    if (url.endsWith('/failed') && fail) return Response.json({ message: '삭제 권한이 없습니다.' }, { status: 403 })
+    return new Response(null, { status: 204 })
+  })
+  for (const id of ['team/42', 'failed', 'missing']) {
+    client.setQueryData(['wiki', id], { id, name: id })
+    client.setQueryData(['wiki', id, 'pages'], [page])
+  }
+  const submit = (ids) => {
+    const form = new FormData()
+    for (const id of ids) form.append('wikiIds', id)
+    return wikiDeleteAction({ request: new Request('http://localhost/wikis', { method: 'POST', body: form }) }, client)
+  }
+  try {
+    assert.ok((await submit([])).error)
+    assert.ok((await submit(['unknown'])).error)
+    assert.equal(writes.length, 0)
+    const result = await submit(['team/42', 'failed', 'missing', 'team/42'])
+    assert.deepEqual(result.deletedIds, ['team/42', 'missing'])
+    assert.match(result.error, /1개 위키.*권한/)
+    assert.equal(writes.length, 3)
+    assert.ok(writes.some((url) => url.endsWith('/wikis/team%2F42')))
+    assert.deepEqual(JSON.parse(values.get('conversation-wiki:recent-wikis:v1')), ['failed'])
+    assert.equal(client.getQueryData(['wiki', 'team/42']), undefined)
+    assert.equal(client.getQueryData(['wiki', 'team/42', 'pages']), undefined)
+    assert.deepEqual(client.getQueryData(['wiki', 'failed', 'pages']), [page])
+    fail = false
+    assert.deepEqual(await submit(['failed']), { deletedIds: ['failed'], error: null })
+    assert.equal(values.get('conversation-wiki:recent-wikis:v1'), '[]')
+  } finally { globalThis.window = originalWindow }
 })

@@ -533,3 +533,20 @@ body:has(.wiki-create-page) .site-header .nav-inner { min-height: 71px; }
 @media (max-width: 700px) {
   .wiki-create-page.container { width: calc(100% - 48px); }
 }
+
+.wiki-list-page { grid-template-areas: "overview" "search" "categories" "results" "description"; }
+.wiki-list-page .wiki-list-heading { margin: 0; flex-wrap: nowrap; }
+.wiki-list-page .wiki-list-heading h2 { font-size: 15px; }
+.wiki-manage-heading { display: flex; align-items: center; gap: 8px; }
+.wiki-manage-heading .small { font-size: 10px; white-space: nowrap; }
+.wiki-manage-toggle.button { padding: 9px 10px; border-radius: 8px; font-size: 11px; color: var(--color-accent); }
+.wiki-manage-toggle.active { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-white); }
+.wiki-manage-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--color-white); font-size: 12px; }
+.wiki-manage-actions .danger-outline { padding: 9px 12px; color: var(--color-danger); border-color: var(--color-danger-button-border); font-size: 12px; }
+.wiki-list .recent-wiki-card { min-height: 100px; height: auto; padding: 20px 16px; }
+.wiki-list .selectable-wiki-card { cursor: pointer; }
+.selectable-wiki-card input[type="checkbox"] { flex-shrink: 0; width: 22px; height: 22px; margin: 9px; accent-color: var(--color-accent); cursor: pointer; }
+.selectable-wiki-card:has(:checked) { border-color: var(--color-accent); background: var(--color-surface-accent); }
+.wiki-list .recent-wiki-card small { height: auto; color: var(--color-accent); font-size: 12px; }
+.wiki-delete-status { margin-top: 12px; }
+.wiki-list-description { margin-top: 24px; }

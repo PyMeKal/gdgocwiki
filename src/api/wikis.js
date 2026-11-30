@@ -80,3 +80,5 @@ export const updatePage = (wikiId, pageId, data) => request(pagePath(wikiId, pag
   method: 'PATCH', body: data,
 })
 export const deletePage = (wikiId, pageId) => request(pagePath(wikiId, pageId), { method: 'DELETE' })
+
+export const deleteWiki = (wikiId) => request(wikiPath(wikiId), { method: 'DELETE' })
