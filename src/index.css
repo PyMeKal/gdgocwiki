@@ -351,10 +351,10 @@ input[type="password"] { width: 100%; }
 .article-page .toc { display: block; background: var(--color-article-toc-background); padding: 14px; border-radius: 3px; margin-top: 22px; }
 .article-page .toc h2 { font-size: 16px; }
 .article-page .toc ol { font-size: 12px; line-height: 1.9; }
-.article-page .wiki-infobox { border: 2px solid var(--color-primary); float: none; margin-top: 22px; }
-.article-page .wiki-infobox h2 { background: var(--color-primary); text-align: center; font-size: 16px; }
-.article-page th { background: var(--color-article-table-background); }
-.article-page th, .article-page td { border-color: var(--color-article-border); }
+.article-page .wiki-infobox, .settings-page .wiki-infobox { border: 2px solid var(--color-primary); float: none; margin-top: 22px; }
+.article-page .wiki-infobox h2, .settings-page .wiki-infobox h2 { background: var(--color-primary); text-align: center; font-size: 16px; }
+.article-page th, .settings-page .wiki-infobox th { background: var(--color-article-table-background); }
+.article-page th, .article-page td, .settings-page .wiki-infobox th, .settings-page .wiki-infobox td { border-color: var(--color-article-border); }
 .article-page .wiki-section { margin-top: 22px; }
 .article-page .wiki-section-heading { font-size: 21px; font-weight: 600; border-color: var(--color-article-border); padding-bottom: 10px; margin-bottom: 10px; }
 .article-page .section-number { color: var(--color-article-accent); }
